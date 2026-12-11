@@ -1,0 +1,45 @@
+{
+	"name": "gold-trading-poc",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"feed": "tsx scripts/quote-feed.ts",
+		"make-admin": "tsx scripts/make-admin.ts",
+		"db:start": "supabase start",
+		"db:stop": "supabase stop",
+		"db:reset": "supabase db reset",
+		"db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-auto": "^8.0.1",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^22.20.8",
+		"supabase": "^3.6.0",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"tsx": "^4.23.15",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8"
+	},
+	"dependencies": {
+		"@supabase/ssr": "^0.12.7",
+		"@supabase/supabase-js": "^2.120.0",
+		"openai": "^7.72.0",
+		"zod": "^4.6.7"
+	},
+	"engines": {
+		"node": ">=22.17"
+	}
+}

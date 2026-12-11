@@ -1,0 +1,270 @@
+:root {
+	--bg: #f6f5f1;
+	--surface: #ffffff;
+	--surface-2: #faf8f3;
+	--text: #1d1b16;
+	--muted: #6f6a5e;
+	--border: #e4e0d5;
+	--gold: #c08a1e;
+	--gold-strong: #8a6414;
+	--gold-soft: #f6ecd4;
+	--up: #1d7f4e;
+	--down: #b3261e;
+	--warn-bg: #fff6e5;
+	--warn-border: #f0d9a8;
+	--radius: 10px;
+	--control-h: 2.5rem;
+	color-scheme: light;
+	font-family:
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+	font-size: 16px;
+	line-height: 1.5;
+	color: var(--text);
+	background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+}
+
+img {
+	max-width: 100%;
+	display: block;
+}
+
+a {
+	color: var(--gold-strong);
+}
+
+h1,
+h2,
+h3 {
+	line-height: 1.2;
+	margin: 0;
+}
+
+h1 {
+	font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+h2 {
+	font-size: 1.2rem;
+}
+
+h3 {
+	font-size: 1rem;
+}
+
+p {
+	margin: 0;
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.small {
+	font-size: 0.85rem;
+}
+
+.card {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	padding: 1.25rem;
+}
+
+/* ---- forms ------------------------------------------------------------- */
+
+.field {
+	display: grid;
+	gap: 0.35rem;
+	min-width: 0;
+}
+
+.field > .label {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.field .hint {
+	font-weight: 400;
+	color: var(--muted);
+}
+
+input,
+textarea,
+select {
+	font: inherit;
+	width: 100%;
+	min-width: 0;
+	padding: 0.5rem 0.65rem;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: #fff;
+	color: inherit;
+}
+
+input,
+select {
+	height: var(--control-h);
+}
+
+textarea {
+	resize: vertical;
+}
+
+input[type='file'] {
+	height: auto;
+	padding: 0.4rem;
+	font-size: 0.875rem;
+	color: var(--muted);
+}
+
+input[type='file']::file-selector-button {
+	font: inherit;
+	font-weight: 600;
+	margin-right: 0.75rem;
+	padding: 0.35rem 0.8rem;
+	border: 1px solid var(--gold-strong);
+	border-radius: 5px;
+	background: #fff;
+	color: var(--gold-strong);
+	cursor: pointer;
+}
+
+:focus-visible {
+	outline: 2px solid var(--gold);
+	outline-offset: 2px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+	outline: none;
+	border-color: var(--gold);
+	box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+button {
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	min-height: var(--control-h);
+	padding: 0.45rem 1rem;
+	border-radius: 6px;
+	border: 1px solid var(--gold-strong);
+	background: var(--gold);
+	color: #fff;
+	white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+	filter: brightness(1.05);
+}
+
+button.secondary {
+	background: #fff;
+	color: var(--gold-strong);
+}
+
+button.danger {
+	background: #fff;
+	border-color: var(--down);
+	color: var(--down);
+}
+
+button.small {
+	min-height: 0;
+	padding: 0.25rem 0.65rem;
+	font-size: 0.8rem;
+}
+
+button.link {
+	min-height: 0;
+	background: none;
+	border: none;
+	padding: 0;
+	color: var(--gold-strong);
+	font-weight: 400;
+	text-decoration: underline;
+}
+
+button:disabled {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+.error {
+	color: var(--down);
+	font-size: 0.875rem;
+}
+
+/* ---- status badges ----------------------------------------------------- */
+
+.badge {
+	display: inline-block;
+	font-size: 0.75rem;
+	font-weight: 600;
+	line-height: 1.4;
+	padding: 0.1rem 0.55rem;
+	border-radius: 999px;
+	background: #eee;
+	color: #444;
+	white-space: nowrap;
+}
+
+.badge.evaluating {
+	background: #e8eefc;
+	color: #2a4fa8;
+}
+
+.badge.awaiting_review {
+	background: var(--gold-soft);
+	color: var(--gold-strong);
+}
+
+.badge.approved {
+	background: #dcf2e6;
+	color: var(--up);
+}
+
+.badge.rejected {
+	background: #fbe3e1;
+	color: var(--down);
+}
+
+/* ---- tables ------------------------------------------------------------ */
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+	text-align: left;
+	padding: 0.5rem;
+	border-bottom: 1px solid var(--border);
+}
+
+th {
+	font-size: 0.8rem;
+	color: var(--muted);
+	font-weight: 600;
+}
+
+.num {
+	text-align: right;
+}
