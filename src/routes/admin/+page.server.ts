@@ -1,20 +1,20 @@
 import { error, fail } from '@sveltejs/kit';
 import { appraiseTradeIn } from '#lib/server/appraisal.ts';
 import { adminSupabase } from '#lib/server/supabase-admin.ts';
-import { optionalNumber, withImageUrls } from '#lib/server/trade-ins.ts';
+import { optionalNumber, TRADE_IN_WITH_HISTORY, withPhotoUrls } from '#lib/server/trade-ins.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The hook already returns 403 for non-admins on /admin (page and actions), and
 // review_trade_in() checks is_admin() again in the database.
 
-const ORDER = { awaiting_review: 0, evaluating: 1, approved: 2, rejected: 3 } as const;
+const ORDER = { awaiting_review: 0, evaluating: 1, approved: 2, accepted: 3, declined: 4, rejected: 5 } as const;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const show = url.searchParams.get('show') === 'all' ? 'all' : 'open';
 
 	let query = locals.supabase
 		.from('trade_ins')
-		.select('*, customer:profiles!trade_ins_user_id_fkey(email)')
+		.select(`${TRADE_IN_WITH_HISTORY}, customer:profiles!trade_ins_user_id_fkey(email)`)
 		.order('created_at', { ascending: true })
 		.limit(200);
 	if (show === 'open') query = query.in('status', ['evaluating', 'awaiting_review']);
@@ -28,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			(show === 'all' ? b.created_at.localeCompare(a.created_at) : 0)
 	);
 
-	return { show, tradeIns: await withImageUrls(locals.supabase, rows) };
+	return { show, tradeIns: await withPhotoUrls(locals.supabase, rows) };
 };
 
 export const actions: Actions = {

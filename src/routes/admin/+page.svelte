@@ -17,6 +17,8 @@
 	let busy = $state<string | null>(null);
 	/** Price inputs the admin has edited, by item id. Untouched ones show the default price. */
 	let edited = $state<Record<string, number | null>>({});
+	/** Which photo each item shows large, by item id. */
+	let shown = $state<Record<string, number>>({});
 
 	$effect(() => refreshOnTradeInChanges());
 
@@ -34,10 +36,37 @@
 		});
 	}
 
+	const grams = (value: number | null) => (value != null ? `${Number(value)} g` : 'none');
+	const karat = (value: number | null) => (value != null ? `${value}K` : 'none');
+
+	/** One line per thing the customer changed in an update. */
+	function changes(item: Item, amendment: Item['amendments'][number]): string[] {
+		const lines: string[] = [];
+		const added = item.photos.filter((p) => p.amendment_id === amendment.id).length;
+		if (added) lines.push(`Added ${added} photo${added === 1 ? '' : 's'}`);
+		if (Number(amendment.weight_before) !== Number(amendment.weight_after)) {
+			lines.push(`Weight ${grams(amendment.weight_before)} → ${grams(amendment.weight_after)}`);
+		}
+		if (amendment.karat_before !== amendment.karat_after) {
+			lines.push(`Karat ${karat(amendment.karat_before)} → ${karat(amendment.karat_after)}`);
+		}
+		const price = amendment.previous_price != null ? formatUsd(amendment.previous_price) : null;
+		if (amendment.previous_status === 'approved') lines.push(`Withdrew the offer of ${price}`);
+		else if (amendment.previous_status === 'rejected') lines.push('Asked again after "no offer"');
+		else if (price) lines.push(`Replaced the estimate of ${price}`);
+		return lines;
+	}
+
 	function defaultPrice(item: Item): number | null {
 		const value = item.status === 'approved' ? item.final_price : item.advisory_price;
 		return value != null ? Number(value) : null;
 	}
+
+	/**
+	 * Form URLs keep the filter. SvelteKit lands on the URL a form posts to (minus the action
+	 * name), so a bare "?/approve" would switch the "All" view back to "Open".
+	 */
+	const act = (name: string) => `?${data.show === 'all' ? 'show=all&' : ''}/${name}`;
 
 	const submitting = (id: string) => () => {
 		busy = id;
@@ -63,13 +92,30 @@
 {#each data.tradeIns as item (item.id)}
 	{@const status = item.status as TradeInStatus}
 	{@const livePrice = atLiveSpot(item)}
+	{@const photo = item.photos[shown[item.id] ?? 0] ?? item.photos[0]}
 	{@const reviewable = status === 'awaiting_review' || status === 'approved'}
 	{@const formError = form && 'id' in form && form.id === item.id && 'error' in form ? form.error : null}
 	<article class="card item">
 		<div class="left">
-			<a class="photo" href={item.image_url} target="_blank" rel="noreferrer" title="Open full size">
-				{#if item.image_url}<img src={item.image_url} alt="Trade-in item" loading="lazy" />{/if}
+			<a class="photo" href={photo?.url} target="_blank" rel="noreferrer" title="Open full size">
+				{#if photo?.url}<img src={photo.url} alt="Trade-in item" loading="lazy" />{/if}
 			</a>
+			{#if item.photos.length > 1}
+				<div class="thumbs">
+					{#each item.photos as p, i (p.id)}
+						<button
+							type="button"
+							class="thumb"
+							class:active={p === photo}
+							class:later={!!p.amendment_id}
+							title={p.amendment_id ? `Photo ${i + 1}, added in an update` : `Photo ${i + 1}`}
+							onclick={() => (shown[item.id] = i)}
+						>
+							{#if p.url}<img src={p.url} alt="Photo {i + 1}" loading="lazy" />{/if}
+						</button>
+					{/each}
+				</div>
+			{/if}
 			<div class="meta">
 				<span class="badge {status}">{STATUS_LABEL[status]}</span>
 				<span class="small">{item.customer?.email}</span>
@@ -80,12 +126,23 @@
 				Declared: {item.declared_weight_g != null ? `${Number(item.declared_weight_g)} g` : 'no weight'},
 				{item.declared_karat != null ? `${item.declared_karat}K` : 'no karat'}
 			</p>
+			{#if item.amendments.length}
+				<ol class="history">
+					{#each item.amendments as a, i (a.id)}
+						<li>
+							<span class="small"><strong>Customer update {i + 1}</strong> · {dateFormat.format(new Date(a.created_at))}</span>
+							{#if a.note}<span class="small">“{a.note}”</span>{/if}
+							{#each changes(item, a) as line, j (j)}<span class="muted small">{line}</span>{/each}
+						</li>
+					{/each}
+				</ol>
+			{/if}
 		</div>
 
 		<AppraisalDetails {item}>
 			{#snippet actions()}
 				{#if status === 'awaiting_review'}
-					<form method="POST" action="?/reappraise" use:enhance={submitting(item.id)}>
+					<form method="POST" action={act('reappraise')} use:enhance={submitting(item.id)}>
 						<input type="hidden" name="id" value={item.id} />
 						<button class="secondary small" disabled={busy === item.id}>
 							{busy === item.id ? 'Working…' : 'Re-run AI'}
@@ -116,9 +173,16 @@
 				<p class="muted small">No advisory price. Enter one by hand.</p>
 			{/if}
 
-			{#if status === 'approved'}
-				<p class="verdict approved">
-					Approved at <strong>{formatUsd(item.final_price)}</strong>
+			{#if status === 'approved' || status === 'accepted' || status === 'declined'}
+				<p class="verdict {status === 'declined' ? 'rejected' : 'approved'}">
+					{#if status === 'approved'}
+						Offered <strong>{formatUsd(item.final_price)}</strong>, waiting for the customer
+					{:else}
+						Customer {status} <strong>{formatUsd(item.final_price)}</strong>
+						{#if item.customer_responded_at}
+							<span class="when">{dateFormat.format(new Date(item.customer_responded_at))}</span>
+						{/if}
+					{/if}
 					{#if item.advisory_price != null && Number(item.final_price) !== Number(item.advisory_price)}
 						<span class="badge">manual price</span>
 					{/if}
@@ -157,11 +221,11 @@
 					</label>
 					{#if formError}<p class="error">{formError}</p>{/if}
 					<div class="buttons">
-						<button formaction="?/approve" disabled={busy === item.id}>
+						<button formaction={act('approve')} disabled={busy === item.id}>
 							{status === 'approved' ? 'Update price' : 'Approve'}
 						</button>
 						{#if status === 'awaiting_review'}
-							<button class="danger" formaction="?/reject" disabled={busy === item.id}>Reject</button>
+							<button class="danger" formaction={act('reject')} disabled={busy === item.id}>Reject</button>
 						{/if}
 					</div>
 				</form>
@@ -251,6 +315,50 @@
 	}
 	.desc {
 		font-weight: 500;
+	}
+	.thumbs {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+		gap: 0.3rem;
+	}
+	.thumb {
+		aspect-ratio: 1;
+		min-height: 0;
+		height: auto;
+		padding: 0;
+		border-radius: 6px;
+		overflow: hidden;
+		border: 2px solid var(--border);
+		background: var(--surface-2);
+	}
+	.thumb.later {
+		border-style: dashed;
+	}
+	.thumb.active {
+		border: 2px solid var(--gold);
+	}
+	.thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.history {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0.35rem 0 0;
+		padding: 0.6rem 0 0;
+		list-style: none;
+		border-top: 1px solid var(--border);
+	}
+	.history li {
+		display: grid;
+		gap: 0.1rem;
+		overflow-wrap: anywhere;
+	}
+	.when {
+		display: block;
+		font-size: 0.8rem;
+		opacity: 0.85;
 	}
 	.decision {
 		display: grid;

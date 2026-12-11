@@ -51,16 +51,62 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"trade_ins": {
+                },"trade_in_amendments": {
                   Row: {
-                    "admin_note": string | null,"advisory_price": number | null,"ai_error": string | null,"ai_evaluated_at": string | null,"ai_model": string | null,"ai_result": Json | null,"created_at": string,"declared_karat": number | null,"declared_weight_g": number | null,"description": string | null,"est_gold_weight_g": number | null,"est_purity": number | null,"final_price": number | null,"id": string,"image_path": string,"payout_rate": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"spot_price_per_oz": number | null,"spot_quoted_at": string | null,"status": string,"updated_at": string,"user_id": string
+                    "created_at": string,"id": string,"karat_after": number | null,"karat_before": number | null,"note": string | null,"previous_admin_note": string | null,"previous_price": number | null,"previous_status": string,"trade_in_id": string,"weight_after": number | null,"weight_before": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_note"?: string | null,"advisory_price"?: number | null,"ai_error"?: string | null,"ai_evaluated_at"?: string | null,"ai_model"?: string | null,"ai_result"?: Json | null,"created_at"?: string,"declared_karat"?: number | null,"declared_weight_g"?: number | null,"description"?: string | null,"est_gold_weight_g"?: number | null,"est_purity"?: number | null,"final_price"?: number | null,"id"?: string,"image_path": string,"payout_rate"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"spot_price_per_oz"?: number | null,"spot_quoted_at"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: string,"karat_after"?: number | null,"karat_before"?: number | null,"note"?: string | null,"previous_admin_note"?: string | null,"previous_price"?: number | null,"previous_status": string,"trade_in_id": string,"weight_after"?: number | null,"weight_before"?: number | null
                   }
                   Update: {
-                    "admin_note"?: string | null,"advisory_price"?: number | null,"ai_error"?: string | null,"ai_evaluated_at"?: string | null,"ai_model"?: string | null,"ai_result"?: Json | null,"created_at"?: string,"declared_karat"?: number | null,"declared_weight_g"?: number | null,"description"?: string | null,"est_gold_weight_g"?: number | null,"est_purity"?: number | null,"final_price"?: number | null,"id"?: string,"image_path"?: string,"payout_rate"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"spot_price_per_oz"?: number | null,"spot_quoted_at"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"id"?: string,"karat_after"?: number | null,"karat_before"?: number | null,"note"?: string | null,"previous_admin_note"?: string | null,"previous_price"?: number | null,"previous_status"?: string,"trade_in_id"?: string,"weight_after"?: number | null,"weight_before"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trade_in_amendments_trade_in_id_fkey"
+      columns: ["trade_in_id"]
+isOneToOne: false
+      referencedRelation: "trade_ins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trade_in_photos": {
+                  Row: {
+                    "amendment_id": string | null,"created_at": string,"id": string,"path": string,"trade_in_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amendment_id"?: string | null,"created_at"?: string,"id"?: string,"path": string,"trade_in_id": string
+                  }
+                  Update: {
+                    "amendment_id"?: string | null,"created_at"?: string,"id"?: string,"path"?: string,"trade_in_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trade_in_photos_amendment_id_fkey"
+      columns: ["amendment_id"]
+isOneToOne: false
+      referencedRelation: "trade_in_amendments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "trade_in_photos_trade_in_id_fkey"
+      columns: ["trade_in_id"]
+isOneToOne: false
+      referencedRelation: "trade_ins"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"trade_ins": {
+                  Row: {
+                    "admin_note": string | null,"advisory_price": number | null,"ai_error": string | null,"ai_evaluated_at": string | null,"ai_model": string | null,"ai_result": Json | null,"created_at": string,"customer_responded_at": string | null,"declared_karat": number | null,"declared_weight_g": number | null,"description": string | null,"est_gold_weight_g": number | null,"est_purity": number | null,"final_price": number | null,"id": string,"payout_rate": number | null,"reviewed_at": string | null,"reviewed_by": string | null,"spot_price_per_oz": number | null,"spot_quoted_at": string | null,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_note"?: string | null,"advisory_price"?: number | null,"ai_error"?: string | null,"ai_evaluated_at"?: string | null,"ai_model"?: string | null,"ai_result"?: Json | null,"created_at"?: string,"customer_responded_at"?: string | null,"declared_karat"?: number | null,"declared_weight_g"?: number | null,"description"?: string | null,"est_gold_weight_g"?: number | null,"est_purity"?: number | null,"final_price"?: number | null,"id"?: string,"payout_rate"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"spot_price_per_oz"?: number | null,"spot_quoted_at"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "admin_note"?: string | null,"advisory_price"?: number | null,"ai_error"?: string | null,"ai_evaluated_at"?: string | null,"ai_model"?: string | null,"ai_result"?: Json | null,"created_at"?: string,"customer_responded_at"?: string | null,"declared_karat"?: number | null,"declared_weight_g"?: number | null,"description"?: string | null,"est_gold_weight_g"?: number | null,"est_purity"?: number | null,"final_price"?: number | null,"id"?: string,"payout_rate"?: number | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"spot_price_per_oz"?: number | null,"spot_quoted_at"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -77,9 +123,79 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_admin":
+            "amend_trade_in":
+{ Args: { "p_declared_karat"?: number,"p_declared_weight_g"?: number,"p_id": string,"p_note"?: string,"p_photo_paths"?: (string)[] }; Returns: {
+              "admin_note": string | null,
+"advisory_price": number | null,
+"ai_error": string | null,
+"ai_evaluated_at": string | null,
+"ai_model": string | null,
+"ai_result": Json | null,
+"created_at": string,
+"customer_responded_at": string | null,
+"declared_karat": number | null,
+"declared_weight_g": number | null,
+"description": string | null,
+"est_gold_weight_g": number | null,
+"est_purity": number | null,
+"final_price": number | null,
+"id": string,
+"payout_rate": number | null,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"spot_price_per_oz": number | null,
+"spot_quoted_at": string | null,
+"status": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "trade_ins"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"check_trade_in_photos":
+{ Args: { "p_paths": (string)[] }; Returns: undefined
+                           },
+"create_trade_in":
+{ Args: { "p_declared_karat"?: number,"p_declared_weight_g"?: number,"p_description"?: string,"p_photo_paths": (string)[] }; Returns: string
+                           },
+"is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"respond_to_offer":
+{ Args: { "p_decision": string,"p_expected_price": number,"p_id": string }; Returns: {
+              "admin_note": string | null,
+"advisory_price": number | null,
+"ai_error": string | null,
+"ai_evaluated_at": string | null,
+"ai_model": string | null,
+"ai_result": Json | null,
+"created_at": string,
+"customer_responded_at": string | null,
+"declared_karat": number | null,
+"declared_weight_g": number | null,
+"description": string | null,
+"est_gold_weight_g": number | null,
+"est_purity": number | null,
+"final_price": number | null,
+"id": string,
+"payout_rate": number | null,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"spot_price_per_oz": number | null,
+"spot_quoted_at": string | null,
+"status": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "trade_ins"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "review_trade_in":
 { Args: { "p_decision": string,"p_final_price"?: number,"p_id": string,"p_note"?: string }; Returns: {
               "admin_note": string | null,
@@ -89,6 +205,7 @@ isOneToOne: false
 "ai_model": string | null,
 "ai_result": Json | null,
 "created_at": string,
+"customer_responded_at": string | null,
 "declared_karat": number | null,
 "declared_weight_g": number | null,
 "description": string | null,
@@ -96,7 +213,6 @@ isOneToOne: false
 "est_purity": number | null,
 "final_price": number | null,
 "id": string,
-"image_path": string,
 "payout_rate": number | null,
 "reviewed_at": string | null,
 "reviewed_by": string | null,

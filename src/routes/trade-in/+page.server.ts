@@ -1,82 +1,95 @@
 import { error, fail } from '@sveltejs/kit';
 import { appraiseTradeIn } from '#lib/server/appraisal.ts';
-import { optionalNumber, withImageUrls } from '#lib/server/trade-ins.ts';
-import { isImageType, MAX_IMAGE_BYTES, TRADE_IN_BUCKET } from '#lib/types.ts';
+import {
+	checkDeclared,
+	optionalNumber,
+	photoPathsFromForm,
+	rpcMessage,
+	TRADE_IN_WITH_HISTORY,
+	withPhotoUrls
+} from '#lib/server/trade-ins.ts';
 import type { Actions, PageServerLoad } from './$types';
-
-const EXTENSIONS = {
-	'image/jpeg': 'jpg',
-	'image/png': 'png',
-	'image/webp': 'webp',
-	'image/gif': 'gif'
-} as const;
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const { data, error: dbError } = await locals.supabase
 		.from('trade_ins')
-		.select('*')
+		.select(TRADE_IN_WITH_HISTORY)
 		.eq('user_id', locals.user!.id)
 		.order('created_at', { ascending: false });
 	if (dbError) error(500, dbError.message);
 
-	return { tradeIns: await withImageUrls(locals.supabase, data) };
+	return { tradeIns: await withPhotoUrls(locals.supabase, data) };
 };
+
+// Every write goes through a database function that checks ownership and status:
+// create_trade_in, amend_trade_in and respond_to_offer.
 
 export const actions: Actions = {
 	submit: async ({ request, locals }) => {
-		const user = locals.user!;
 		const form = await request.formData();
-
 		const description = String(form.get('description') ?? '').trim().slice(0, 1000) || null;
-		const declaredWeightG = optionalNumber(form.get('declared_weight_g'));
-		const declaredKarat = optionalNumber(form.get('declared_karat'));
+		const weight = optionalNumber(form.get('declared_weight_g'));
+		const karat = optionalNumber(form.get('declared_karat'));
 
-		if (declaredWeightG !== null && !(declaredWeightG > 0 && declaredWeightG < 100_000)) {
-			return fail(400, { error: 'Weight must be a positive number of grams.' });
-		}
-		if (declaredKarat !== null && !(Number.isInteger(declaredKarat) && declaredKarat >= 1 && declaredKarat <= 24)) {
-			return fail(400, { error: 'Karat must be a whole number from 1 to 24.' });
-		}
+		const invalid = checkDeclared(weight, karat);
+		if (invalid) return fail(400, { action: 'submit' as const, error: invalid });
 
-		// With JavaScript, the browser uploads the photo straight to Storage and sends its path.
-		// Without it, the file arrives here and we upload it on the user's behalf.
-		let imagePath = String(form.get('image_path') ?? '');
-		if (imagePath) {
-			if (!imagePath.startsWith(`${user.id}/`) || imagePath.includes('..')) {
-				return fail(400, { error: 'Invalid photo path.' });
-			}
-		} else {
-			const file = form.get('image');
-			if (!(file instanceof File) || file.size === 0) {
-				return fail(400, { error: 'Choose a photo of the item.' });
-			}
-			const type = file.type;
-			if (!isImageType(type)) return fail(400, { error: 'Use a JPEG, PNG, WebP or GIF photo.' });
-			if (file.size > MAX_IMAGE_BYTES) return fail(400, { error: 'The photo must be 5 MB or smaller.' });
+		const photos = await photoPathsFromForm(locals.supabase, locals.user!.id, form);
+		if ('error' in photos) return fail(400, { action: 'submit' as const, error: photos.error });
+		if (photos.paths.length === 0) return fail(400, { action: 'submit' as const, error: 'Add a photo of the item.' });
 
-			imagePath = `${user.id}/${crypto.randomUUID()}.${EXTENSIONS[type]}`;
-			const { error: uploadError } = await locals.supabase.storage
-				.from(TRADE_IN_BUCKET)
-				.upload(imagePath, file, { contentType: type });
-			if (uploadError) return fail(500, { error: `Upload failed: ${uploadError.message}` });
-		}
-
-		const { data: row, error: insertError } = await locals.supabase
-			.from('trade_ins')
-			.insert({
-				image_path: imagePath,
-				description,
-				declared_weight_g: declaredWeightG,
-				declared_karat: declaredKarat
-			})
-			.select('id')
-			.single();
-		if (insertError) return fail(400, { error: insertError.message });
+		const { data: id, error: rpcError } = await locals.supabase.rpc('create_trade_in', {
+			p_photo_paths: photos.paths,
+			p_description: description ?? undefined,
+			p_declared_weight_g: weight ?? undefined,
+			p_declared_karat: karat ?? undefined
+		});
+		if (rpcError) return fail(400, { action: 'submit' as const, error: rpcMessage(rpcError) });
 
 		// POC: appraise inline, so the response arrives with the result. In production this would
 		// be a background job (queue / Edge Function) and the page would update over Realtime.
-		await appraiseTradeIn(row.id);
+		await appraiseTradeIn(id);
+		return { action: 'submit' as const, id };
+	},
 
-		return { submitted: row.id };
+	amend: async ({ request, locals }) => {
+		const form = await request.formData();
+		const id = String(form.get('id'));
+		const note = String(form.get('note') ?? '').trim().slice(0, 1000) || null;
+		const weight = optionalNumber(form.get('declared_weight_g'));
+		const karat = optionalNumber(form.get('declared_karat'));
+
+		const invalid = checkDeclared(weight, karat);
+		if (invalid) return fail(400, { action: 'amend' as const, id, error: invalid });
+
+		const photos = await photoPathsFromForm(locals.supabase, locals.user!.id, form);
+		if ('error' in photos) return fail(400, { action: 'amend' as const, id, error: photos.error });
+
+		const { error: rpcError } = await locals.supabase.rpc('amend_trade_in', {
+			p_id: id,
+			p_photo_paths: photos.paths,
+			p_note: note ?? undefined,
+			p_declared_weight_g: weight ?? undefined,
+			p_declared_karat: karat ?? undefined
+		});
+		if (rpcError) return fail(400, { action: 'amend' as const, id, error: rpcMessage(rpcError) });
+
+		await appraiseTradeIn(id);
+		return { action: 'amend' as const, id };
+	},
+
+	respond: async ({ request, locals }) => {
+		const form = await request.formData();
+		const id = String(form.get('id'));
+		const decision = form.get('decision') === 'accept' ? 'accept' : 'decline';
+		const expectedPrice = Number(form.get('price'));
+
+		const { error: rpcError } = await locals.supabase.rpc('respond_to_offer', {
+			p_id: id,
+			p_decision: decision,
+			p_expected_price: expectedPrice
+		});
+		if (rpcError) return fail(400, { action: 'respond' as const, id, error: rpcMessage(rpcError) });
+		return { action: 'respond' as const, id };
 	}
 };

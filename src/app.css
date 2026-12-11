@@ -243,6 +243,14 @@ button:disabled {
 	background: #fbe3e1;
 	color: var(--down);
 }
+.badge.accepted {
+	background: var(--up);
+	color: #fff;
+}
+.badge.declined {
+	background: #ece9e1;
+	color: var(--muted);
+}
 
 /* ---- tables ------------------------------------------------------------ */
 
